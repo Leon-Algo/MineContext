@@ -10,6 +10,7 @@ File utilities - Provides file operation helper functions
 import logging
 import mimetypes
 import os
+import tempfile
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
 
@@ -134,4 +135,46 @@ def write_text_file(file_path: str, content: str, encoding: str = "utf-8") -> bo
         return True
     except Exception as e:
         logger.error(f"Failed to write file: {file_path}, error: {e}")
+        return False
+
+
+def atomic_write_text_file(file_path: str, content: str, encoding: str = "utf-8") -> bool:
+    """
+    Write a text file atomically by writing to a temp file first and then replacing.
+
+    Args:
+        file_path: Target file path
+        content: File content
+        encoding: File encoding
+
+    Returns:
+        Whether write succeeded
+    """
+    temp_path: Optional[str] = None
+    try:
+        target_path = Path(file_path)
+        ensure_dir(str(target_path.parent))
+
+        with tempfile.NamedTemporaryFile(
+            "w",
+            encoding=encoding,
+            dir=str(target_path.parent),
+            prefix=f".{target_path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as temp_file:
+            temp_file.write(content)
+            temp_file.flush()
+            os.fsync(temp_file.fileno())
+            temp_path = temp_file.name
+
+        os.replace(temp_path, file_path)
+        return True
+    except Exception as e:
+        logger.error(f"Failed to atomically write file: {file_path}, error: {e}")
+        if temp_path:
+            try:
+                Path(temp_path).unlink(missing_ok=True)
+            except Exception:
+                logger.error(f"Failed to cleanup temp file: {temp_path}")
         return False

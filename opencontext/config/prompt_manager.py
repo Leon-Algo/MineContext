@@ -13,6 +13,8 @@ from typing import Dict
 import yaml
 from loguru import logger
 
+from opencontext.utils.file_utils import atomic_write_text_file
+
 
 class PromptManager:
     def __init__(self, prompt_config_path: str = None):
@@ -126,17 +128,16 @@ class PromptManager:
             # Add the representer to our custom dumper
             LiteralDumper.add_representer(str, str_representer)
 
-            # Save prompts to file using custom dumper
-            with open(user_prompts_path, "w", encoding="utf-8") as f:
-                yaml.dump(
-                    prompts_data,
-                    f,
-                    Dumper=LiteralDumper,
-                    default_flow_style=False,
-                    sort_keys=False,
-                    allow_unicode=True,
-                    width=float("inf"),  # Prevent line wrapping
-                )
+            serialized_prompts = yaml.dump(
+                prompts_data,
+                Dumper=LiteralDumper,
+                default_flow_style=False,
+                sort_keys=False,
+                allow_unicode=True,
+                width=float("inf"),  # Prevent line wrapping
+            )
+            if not atomic_write_text_file(user_prompts_path, serialized_prompts):
+                return False
 
             logger.info(f"Prompts saved to: {user_prompts_path}")
 

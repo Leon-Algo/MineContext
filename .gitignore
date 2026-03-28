@@ -18,6 +18,8 @@ __pycache__
 uv.lock
 uv.toml
 .idea
+.specstory/
+.git/
 
 # ide config file
 .trae
@@ -26,3 +28,4 @@ uv.toml
 # gemini cli
 GEMINI.md
 .gemini/
+.worktrees/

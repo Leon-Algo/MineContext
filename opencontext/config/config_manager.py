@@ -16,6 +16,7 @@ from typing import Any, Dict, Optional
 
 import yaml
 
+from opencontext.utils.file_utils import atomic_write_text_file
 from opencontext.utils.logging_utils import get_logger
 
 logger = get_logger(__name__)
@@ -207,11 +208,11 @@ class ConfigManager:
             if "prompts" in settings:
                 user_settings["prompts"] = settings["prompts"]
 
-            # Save to file
-            with open(user_setting_path, "w", encoding="utf-8") as f:
-                yaml.dump(
-                    user_settings, f, default_flow_style=False, sort_keys=False, allow_unicode=True
-                )
+            serialized_settings = yaml.dump(
+                user_settings, default_flow_style=False, sort_keys=False, allow_unicode=True
+            )
+            if not atomic_write_text_file(user_setting_path, serialized_settings):
+                return False
 
             logger.info(f"User settings saved successfully: {user_setting_path}")
 
